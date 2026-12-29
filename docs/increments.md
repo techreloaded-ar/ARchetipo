@@ -109,8 +109,14 @@ PRD, epiche, priorità, stati, stime e piani sono strumenti di gestione facoltat
 Zero punti indica una storia non stimata. Gli stati del backlog non approvano
 codice, non fanno merge e non attestano valore business.
 
-La PR contiene il dossier e il commit approvato dal business. I developer possono
-modificare la soluzione senza attribuire alle loro modifiche la verifica precedente.
+La PR contiene il dossier e il commit approvato dal business. Se la descrizione
+supera il limite di 65.536 caratteri, ARchetipo mantiene il commit approvato
+in testa e prosegue il dossier in commenti numerati sulla stessa PR. In caso di
+interruzione, **Riprova pubblicazione** verifica di nuovo il candidato e riprende
+dall’ultimo commento pubblicato. Il dossier esportabile resta un unico documento.
+
+I developer possono modificare la soluzione senza attribuire alle loro modifiche
+la verifica precedente.
 `approved_sha` e `approved_at` conservano la decisione originaria;
 `integration_sha` è l’head della PR osservata come integrata, non il commit di deploy.
 Una PR chiusa senza merge non è una consegna.
@@ -266,9 +272,11 @@ released connection using the same conversation and native session.
 
 A required `squash_commit` object in the `increment ready` payload supplies a
 single-line `title` and optional `body`. Publication uses that title and puts the
-suggested body before the complete business dossier in the PR description. The
-dossier retains the suggestion as well as the exact evidence and business
-approval. It never performs a squash, merge or deployment.
+suggested body before the business dossier. When the description exceeds GitHub’s
+limit, the dossier continues in numbered PR comments. Retrying publication checks
+for existing comments before posting any missing parts. The dossier retains the
+suggestion as well as the exact evidence and business approval. It never performs
+a squash, merge or deployment.
 
 While a published work is open and idle, View reconciles its PR at most once per
 minute. A confirmed merge preserves the approved candidate separately from the

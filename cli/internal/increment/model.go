@@ -120,10 +120,11 @@ type Record struct {
 	BacklogSpecCode string `json:"backlog_spec_code,omitempty"`
 }
 type PullRequest struct {
-	URL     string `json:"url"`
-	Number  int    `json:"number"`
-	State   string `json:"state"`
-	HeadSHA string `json:"headRefOid"`
+	description string // Read by Find for adoption only. Never persisted in the record.
+	URL         string `json:"url"`
+	Number      int    `json:"number"`
+	State       string `json:"state"`
+	HeadSHA     string `json:"headRefOid"`
 }
 
 // Hosting is the only external side effect besides Git and the connector.
@@ -131,6 +132,7 @@ type PullRequest struct {
 type Hosting interface {
 	Find(context.Context, string, string, string) (*PullRequest, error)
 	Create(context.Context, string, string, string, string, string) (*PullRequest, error)
+	EnsureComments(context.Context, string, int, []string) error
 	Read(context.Context, string, int) (*PullRequest, error)
 }
 

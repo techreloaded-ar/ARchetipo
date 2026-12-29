@@ -2,17 +2,20 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/techreloaded-ar/ARchetipo/cli/internal/config"
 	"github.com/techreloaded-ar/ARchetipo/cli/internal/connector/inmemory"
+	"github.com/techreloaded-ar/ARchetipo/cli/internal/verification"
 	"github.com/techreloaded-ar/ARchetipo/cli/internal/workspace"
 )
 
@@ -23,6 +26,12 @@ import (
 // still replace srv.workspaces with their own, so this is the floor, not the
 // isolation they rely on.
 func TestMain(m *testing.M) {
+	// Cleanup re-executes the current binary. Run the command supervisor
+	// just as the CLI does, otherwise the child starts this entire suite.
+	if slices.Equal(os.Args[1:], []string{"execution", "environment", "_run"}) {
+		code, _ := verification.Supervise(context.Background(), os.Stdin, os.Stdout, os.Stderr)
+		os.Exit(code)
+	}
 	dir, err := os.MkdirTemp("", "archetipo-web-state-")
 	if err != nil {
 		panic(err)

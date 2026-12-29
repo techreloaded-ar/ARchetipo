@@ -2,7 +2,6 @@ package increment
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"github.com/techreloaded-ar/ARchetipo/cli/internal/iox"
@@ -57,12 +56,13 @@ func (s *Service) Publish(ctx context.Context, id, expectedSHA string, revision 
 		if err != nil {
 			return r, err
 		}
+		title, body, comments := pullRequestText(r)
+		if pr != nil && len(comments) > 0 && normalizedPRText(pr.description) != normalizedPRText(body) {
+			// A PR opened by hand has no first part to continue. Only resume
+			// our own description after an ambiguous creation outcome.
+			comments = nil
+		}
 		if pr == nil {
-			title, body := r.Title, Dossier(r)
-			if r.Result != nil && r.Result.SquashCommit != nil {
-				title = strings.TrimSpace(r.Result.SquashCommit.Title)
-				body = strings.TrimSpace(r.Result.SquashCommit.Body) + "\n\n" + body
-			}
 			pr, err = s.Hosting.Create(ctx, r.Workdir, r.Branch, r.BaseBranch, title, body)
 			if err != nil {
 				return r, err
@@ -77,6 +77,11 @@ func (s *Service) Publish(ctx context.Context, id, expectedSHA string, revision 
 		r.PR = pr
 		if err = s.save(r); err != nil {
 			return r, err
+		}
+		if len(comments) > 0 {
+			if err = s.Hosting.EnsureComments(ctx, r.Workdir, pr.Number, comments); err != nil {
+				return r, err
+			}
 		}
 		// The approved work now has a PR: leave its trace in the backlog, waiting
 		// in REVIEW. A failure keeps the increment in publication, where the same

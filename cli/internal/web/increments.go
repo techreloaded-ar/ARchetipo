@@ -157,7 +157,7 @@ func (s *Server) incrementView(ctx context.Context, ws *workspaceSession, r incr
 		view.CandidateLabel = "In lavorazione"
 	}
 	candidateValid := false
-	if r.Status == increment.Review && !view.Busy {
+	if (r.Status == increment.Review || r.Status == increment.Publishing) && !view.Busy {
 		if verifyErr := s.incrementService(ws).VerifyCandidate(ctx, r); verifyErr == nil {
 			candidateValid = true
 			view.CandidateLabel = "Versione verificata"
@@ -191,7 +191,17 @@ func (s *Server) incrementView(ctx context.Context, ws *workspaceSession, r incr
 			continue
 		}
 		if action.ID == "publish" {
-			action.Confirm = publicationConfirm(r, action.Confirm)
+			if r.Status == increment.Publishing {
+				action.Label = "Riprova pubblicazione"
+				action.Confirm = &template.IncrementConfirm{
+					Title: "Riprendere la pubblicazione?",
+					Text:  "Il commit già approvato sarà verificato di nuovo. Se la PR esiste, la pubblicazione proseguirà sulla stessa PR.",
+					Label: action.Label,
+				}
+				action.Prompts = nil
+			} else {
+				action.Confirm = publicationConfirm(r, action.Confirm)
+			}
 		}
 		offered = append(offered, action)
 		view.Actions = append(view.Actions, incrementControl{ID: action.ID, Label: action.Label})

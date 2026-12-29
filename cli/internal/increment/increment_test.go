@@ -2,10 +2,12 @@ package increment
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -15,6 +17,16 @@ import (
 	"github.com/techreloaded-ar/ARchetipo/cli/internal/environmentrecipe"
 	"github.com/techreloaded-ar/ARchetipo/cli/internal/verification"
 )
+
+func TestMain(m *testing.M) {
+	// Cleanup re-executes the current binary. Run the command supervisor
+	// just as the CLI does, otherwise the child starts this entire suite.
+	if slices.Equal(os.Args[1:], []string{"execution", "environment", "_run"}) {
+		code, _ := verification.Supervise(context.Background(), os.Stdin, os.Stdout, os.Stderr)
+		os.Exit(code)
+	}
+	os.Exit(m.Run())
+}
 
 func runGit(t *testing.T, dir string, args ...string) string {
 	t.Helper()
@@ -324,6 +336,9 @@ func (f *fakeHosting) Create(_ context.Context, dir, _, base, title, body string
 	f.creates++
 	f.pr = &PullRequest{URL: "https://github.com/example/product/pull/1", Number: 1, State: "OPEN", HeadSHA: sha}
 	return f.pr, nil
+}
+func (f *fakeHosting) EnsureComments(context.Context, string, int, []string) error {
+	return fmt.Errorf("unexpected PR comments")
 }
 func (f *fakeHosting) Read(context.Context, string, int) (*PullRequest, error) { return f.pr, nil }
 

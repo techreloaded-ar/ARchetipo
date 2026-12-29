@@ -370,7 +370,10 @@ The `increment ready` JSON payload must contain
 Use a non-empty single-line title in the workspace language, shaped like the
 project's commits (prefix, tense) and never translated into their language;
 write the body in the workspace language too. The CLI
-uses it for the PR title and retains the complete business dossier in the body.
+uses it for the PR title and includes the complete business dossier in the PR.
+When the description exceeds GitHub’s limit, the CLI continues the dossier in
+numbered comments. Retry an interrupted publication with the same approved
+revision and commit so the CLI can complete any missing parts.
 This does not authorize a merge or publication; explicit approval of the displayed
 candidate remains required.
 
